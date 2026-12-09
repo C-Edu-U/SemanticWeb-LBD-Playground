@@ -97,6 +97,18 @@ const entities = {
     "id": "3Y4YRln2r91vflHcHE5IVI",
     "type": "sg:Wall",
     "parent": "level2"
+  },
+  "living-foyer": {
+    "name": "Living room / Foyer",
+    "id": "2O2Fr$t4X7Zf8NOew3FKGS",
+    "type": "sg:Wall",
+    "parent": "level1"
+  },
+  "camera_2": {
+    "name": "Camera 2",
+    "id": "camera_2",
+    "type": "sosa:Sensor",
+    "parent": "level2"
   }
 };
 const containmentLesson = {
@@ -118,3 +130,15 @@ const containmentLesson = {
     }
   }
 };
+const wallObservations = [
+  {
+    "id": "obs_075",
+    "time": "2026-11-20T11:21:00+00:00",
+    "evidence": false
+  },
+  {
+    "id": "obs_076",
+    "time": "2026-11-20T13:38:00+00:00",
+    "evidence": true
+  }
+];

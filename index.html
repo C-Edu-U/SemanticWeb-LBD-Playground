@@ -34,31 +34,42 @@
       </div>
       <div class="view-switch segmented" role="group" aria-label="Workspace view">
         <button type="button" data-view="tree">Tree</button>
-        <button type="button" data-view="plan">Plan</button>
+        <button type="button" data-view="plan">Scene</button>
         <button type="button" data-view="inspect">Inspector</button>
       </div>
       <button type="button" class="reset" data-dialog="lessons">Guided steps</button>
     </div>
-    <div class="workspace" data-view="tree">
+    <div class="workspace" data-view="plan">
       <aside class="tree-panel" aria-labelledby="tree-title">
-        <div class="tree-heading"><h2 id="tree-title">Building tree</h2>
-          <button type="button" class="reset" id="edit-relationship">Edit relationship</button>
-        </div>
-        <div id="tree-rows" role="group" aria-label="Building hierarchy"></div>
-        <div class="pager" id="tree-pager">
-          <button id="tree-prev" aria-label="Previous objects">‹</button><span id="tree-page"></span><button id="tree-next" aria-label="Next objects">›</button>
-        </div>
+        <h2 id="tree-title">Building tree</h2>
+        <svg class="tree-symbols" xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false">
+          <symbol id="icon-site" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Zm6-3v15m6-12v15"/></symbol>
+          <symbol id="icon-building" viewBox="0 0 24 24"><path d="M3 21h18M5 21V6l10-3v18m0-12h4v12M8 8h1m2-1h1m-4 5h1m2-1h1m-4 5h1m2-1h1"/></symbol>
+          <symbol id="icon-storey" viewBox="0 0 24 24"><path d="m3 8 9-5 9 5-9 5Zm0 5 9 5 9-5M3 17l9 5 9-5"/></symbol>
+          <symbol id="icon-living" viewBox="0 0 24 24"><path d="M7 4h10l3 9H4Zm5 9v7m-5 0h10"/></symbol>
+          <symbol id="icon-kitchen" viewBox="0 0 24 24"><path d="M4 3v5a3 3 0 0 0 6 0V3M7 3v18m12-18c-4 3-5 7-5 11h5m0-11v18"/></symbol>
+          <symbol id="icon-entry" viewBox="0 0 24 24"><path d="M3 21h18M6 21V4h12v17M8 5l7 2v14m-3-8h.5"/></symbol>
+          <symbol id="icon-bath" viewBox="0 0 24 24"><path d="M3 12h18l-2 5a3 3 0 0 1-3 2H8a3 3 0 0 1-3-2Zm2 0V6a3 3 0 0 1 6 0M7 19l-1 2m11-2 1 2"/></symbol>
+          <symbol id="icon-stairs" viewBox="0 0 24 24"><path d="M3 20v-5h6v-5h6V5h6v15Z"/></symbol>
+          <symbol id="icon-bedroom" viewBox="0 0 24 24"><path d="M3 20V5m0 12h18v3m0-3v-6a2 2 0 0 0-2-2h-7v5H3m9 0h9"/><circle cx="7.5" cy="10" r="2"/></symbol>
+          <symbol id="icon-hall" viewBox="0 0 24 24"><path d="M3 3l5 4h8l5-4M3 21l5-5h8l5 5M8 7v9m8-9v9M3 3v18m18-18v18"/></symbol>
+          <symbol id="icon-sofa" viewBox="0 0 24 24"><path d="M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4M3 10h4v4h10v-4h4v8H3Zm2 8v3m14-3v3"/></symbol>
+          <symbol id="icon-wall" viewBox="0 0 24 24"><path d="M3 5h18v14H3Zm0 7h18M9 5v7m7-7v7m-4 0v7"/></symbol>
+          <symbol id="icon-walls" viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h9v11Zm3-6h12m-8-3v3m4 0v3"/></symbol>
+          <symbol id="icon-camera" viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="m15 10 6-4v12l-6-4"/></symbol>
+        </svg>
+        <div id="tree-rows" role="group" aria-label="Building hierarchy" tabindex="0"></div>
       </aside>
       <section class="scene" aria-labelledby="scene-title">
         <div class="scene-header">
           <div>
-            <h2 id="scene-title">Floor plan</h2>
+            <h2 id="scene-title">3D cutaway</h2>
             <p>Duplex Apartment · Unit A</p>
           </div>
           <div class="scene-tools">
-          <select id="scene-mode" aria-label="Drawing view">
+          <select id="scene-mode" aria-label="Drawing view" autocomplete="off">
+            <option value="cutaway" selected>3D cutaway</option>
             <option value="plan">2D plan</option>
-            <option value="cutaway">3D cutaway</option>
           </select>
           <div class="segmented floor-switch" role="group" aria-label="Storey">
             <button type="button" data-floor="level1" aria-pressed="true">Level 1</button>
@@ -69,23 +80,28 @@
 
         <div class="blueprint">
           <div class="blueprint-top" aria-hidden="true">
-            <span id="drawing-caption">Schematic plan</span><span id="floor-caption">Ground floor</span>
+            <span id="drawing-caption">Drag to orbit · Click to inspect</span><span id="floor-caption">Ground floor</span>
           </div>
-          <div class="floor-plan" id="floor-plan" role="group" aria-label="Level 1 floor plan"></div>
-          <canvas hidden id="cutaway" tabindex="0" aria-describedby="floor-caption" aria-label="Floor cutaway. Drag or use arrow keys to orbit. Scroll or use plus and minus to zoom. Select rooms with the building tree or click them here."></canvas>
-          <div hidden id="camera-tools" role="group" aria-label="Camera controls">
+          <div hidden class="floor-plan" id="floor-plan" role="group" aria-label="Level 1 floor plan"></div>
+          <div id="cutaway-stage">
+            <canvas id="cutaway" tabindex="0" aria-label="Floor cutaway. Drag or use arrow keys to orbit. Scroll or use plus and minus to zoom. Click an object or tab to a marker to inspect it."></canvas>
+            <div id="cutaway-walls" role="group" aria-label="Scene markers"></div>
+          </div>
+          <div id="camera-tools" role="group" aria-label="Camera controls">
             <button id="zoom-out" aria-label="Zoom out">−</button>
             <button id="zoom-in" aria-label="Zoom in">+</button>
             <button id="reset-camera">Reset view</button>
           </div>
-          <div class="diagram-legend"><span class="legend-square" aria-hidden="true"></span> Selected <span class="legend-drag" aria-hidden="true"></span> Draggable</div>
+          <div hidden class="diagram-legend"><span class="legend-square" aria-hidden="true"></span> Selected <span class="legend-drag" aria-hidden="true"></span> Draggable <span class="legend-wall" aria-hidden="true"></span> Wall</div>
         </div>
 
         <div class="scene-footer" id="hierarchy" role="group" aria-label="Selected item's hierarchy"></div>
       </section>
 
       <section class="inspector" aria-labelledby="inspector-title">
-        <div class="inspector-label"><span aria-hidden="true"></span> Graph inspector</div>
+        <div class="inspector-label"><span aria-hidden="true"></span> Graph inspector
+          <button type="button" class="reset" id="edit-relationship">Edit relationship</button>
+        </div>
         <div class="inspector-selection">
           <h2 id="inspector-title">Living room</h2>
           <button type="button" id="class-tag" class="class-tag" title="Look up this class in the glossary">bot:Space</button>
@@ -103,7 +119,7 @@
           <pre tabindex="0" id="code-block" aria-label="RDF example"><code id="code"></code></pre>
           <div class="pager" id="code-pager"><button id="code-prev" aria-label="Previous code lines">‹</button><span id="code-page"></span><button id="code-next" aria-label="Next code lines">›</button></div>
         </div>
-        <p class="identifier"><span>IFC GlobalId</span> <code id="global-id"></code></p>
+        <p class="identifier"><span id="id-label">IFC GlobalId</span> <code id="global-id"></code></p>
         <div class="inspector-action" id="inspector-action" hidden>
           <button type="button" class="move-button" id="move">Move to kitchen <span aria-hidden="true">↗</span></button>
           <button type="button" class="move-button" id="apply-edit" hidden>Apply preview</button>
@@ -111,7 +127,15 @@
           <button type="button" class="move-button" id="undo-edit" hidden>Undo move</button>
           <p id="action-note">Changes the sofa’s containment triple.</p>
         </div>
-        <p class="evidence-note" id="evidence-note" hidden><span aria-hidden="true"></span> Simulated evidence · Camera 2</p>
+        <div class="evidence-note" id="evidence-note" hidden><span aria-hidden="true"></span> Simulated observations
+          <button type="button" class="evidence-button" id="show-camera">Show camera</button>
+        </div>
+        <div id="sensor-observations" hidden>
+          <label for="observation">Wall observation</label>
+          <select id="observation"></select>
+          <button type="button" class="evidence-button" id="show-wall">Show wall</button>
+          <p id="observation-result"></p>
+        </div>
       </section>
     </div>
 
@@ -123,7 +147,7 @@
       <form method="dialog"><button class="reset">Close</button></form>
     </div>
     <div class="relationship-fields">
-      <label>Relationship<select id="edit-predicate"><option>bot:adjacentZone</option><option>bot:adjacentElement</option><option>bot:hasBuilding</option><option>bot:hasStorey</option><option>bot:hasSpace</option><option>bot:containsElement</option><option>sg:evidence</option><option>sg:status</option><option>sosa:hasFeatureOfInterest</option></select></label>
+      <label>Relationship<select id="edit-predicate"><option>bot:adjacentZone</option><option>bot:adjacentElement</option><option>bot:hasBuilding</option><option>bot:hasStorey</option><option>bot:hasSpace</option><option>bot:containsElement</option><option>sg:evidence</option><option>sg:status</option><option>sosa:hasFeatureOfInterest</option><option>sosa:madeBySensor</option></select></label>
       <label>Source<select id="edit-source"></select></label>
       <label>Target<select id="edit-target"></select></label>
     </div>
@@ -176,8 +200,9 @@
       <dt>bot:Storey</dt><dd>A level of a building. Level 1 links to the living room through <code>bot:hasSpace</code>.</dd>
       <dt>bot:Space</dt><dd>A three-dimensional extent within the building. The living room is a space that contains the sofa in the original plan.</dd>
       <dt>sg:Furniture</dt><dd>A SiteGraph subclass of <code>bot:Element</code> for furnishing elements. The sofa keeps its furniture class and GlobalId when you change its container.</dd>
-      <dt>sg:Wall</dt><dd>A SiteGraph subclass of <code>bot:Element</code> for walls. The Level 2 interior wall is an instance linked to simulated camera evidence.</dd>
+      <dt>sg:Wall</dt><dd>A SiteGraph subclass of <code>bot:Element</code> for walls. A wall with an IFC GlobalId comes from the Duplex dataset. A schematic ID identifies a boundary drawn for this lesson. The Level 2 interior wall links to simulated camera evidence.</dd>
       <dt>Observation</dt><dd>A SOSA observation identifies the feature being observed, the sensor, and its result. In the simulated example, camera 2 records a wall and the observation links back to the wall’s identifier.</dd>
+      <dt>sosa:Sensor</dt><dd>A sensor makes observations. Both simulated observations of the Level 2 interior wall point to Camera 2 through <code>sosa:madeBySensor</code>. Its marker shows a schematic position.</dd>
     </dl>
     <p><a href="https://github.com/C-Edu-U/Semantic-Web-for-LBD-A-Hands-On-Guided-Project/blob/main/SemanticWeb_LBD_Glossary.pdf">Full Semantic Web and LBD glossary</a> by Carlos Eduardo Ugarteche Virhuez · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
   </dialog>
