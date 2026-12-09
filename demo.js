@@ -22,6 +22,7 @@ const floorLayouts = {
       ["bath2", [68, 59, 32, 41], [["fixture", 60, 18, 29, 52], ["fixture", 25, 62, 22, 22]]],
     ],
     marker: "wall",
+    wallSegment: { room: "bedroom2", from: 38, to: 59 },
   },
 };
 
@@ -67,7 +68,7 @@ let treePage = 0;
 let codePage = 0;
 const canvas = byId("cutaway");
 const mode = byId("scene-mode");
-const cutaway = createCutaway(canvas, floorLayouts.level1, select);
+const cutaway = createCutaway(canvas, floorLayouts, select);
 mode.addEventListener("change", render);
 byId("zoom-in").onclick = () => cutaway.magnify(1.15);
 byId("zoom-out").onclick = () => cutaway.magnify(1/1.15);
@@ -207,7 +208,12 @@ function drawFloor() {
   marker.append(icon, key === "sofa" ? "Sofa" : "Wall");
   if (key === "sofa") enableSofaDrag(marker);
   else marker.addEventListener("click", () => select(key));
-  setPosition(marker, key === "sofa" ? state.sofaPosition : [51, 53]);
+  if (key === "sofa") setPosition(marker, state.sofaPosition);
+  else {
+    const segment = layout.wallSegment;
+    const [, bounds] = layout.rooms.find(([room]) => room === segment.room);
+    setPosition(marker, [bounds[0], (segment.from + segment.to) / 2]);
+  }
   plan.append(marker);
   drawnFloor = state.floor;
   animate(plan, "entering");
@@ -322,17 +328,14 @@ function nextSofaRoom() {
 
 function render() {
   if (drawnFloor !== state.floor) drawFloor();
-  const upstairs = state.floor !== "level1";
-  if (upstairs) mode.value = "plan";
-  mode.options[1].disabled = upstairs;
-  mode.options[1].textContent = upstairs ? "3D on Level 1" : "3D cutaway";
   const is3D = mode.value === "cutaway";
   canvas.hidden = !is3D;
   plan.hidden = is3D;
   byId("camera-tools").hidden = !is3D;
   document.querySelector(".diagram-legend").hidden = is3D;
   byId("drawing-caption").textContent = is3D ? "Drag to orbit · Click to inspect" : "Schematic plan";
-  if (is3D) cutaway.update(state.selected, state.sofaPosition);
+  if (is3D) cutaway.update(state);
+  byId("scene-title").textContent = is3D ? "3D cutaway" : "Floor plan";
   const { selected, sofaRoom } = state;
   const entity = entities[selected];
   floorButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.floor === state.floor)));
