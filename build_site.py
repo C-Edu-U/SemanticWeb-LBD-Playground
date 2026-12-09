@@ -4,7 +4,7 @@ from shutil import copyfile
 
 
 ROOT = Path(__file__).resolve().parent
-PUBLIC_FILES = ("index.html", "styles.css", "duplex-data.js", "cutaway.js", "demo.js")
+PUBLIC_FILES = ("index.html", "styles.css", "duplex-data.js", "cutaway.js", "demo.js", "LICENSE")
 
 
 def build():

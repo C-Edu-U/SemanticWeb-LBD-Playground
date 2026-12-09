@@ -6,7 +6,9 @@ I built Duplex Lab to help people learn the Semantic Web and Linked Building Dat
 
 ## Try it
 
-Download or clone the repository and open `index.html` in a browser. The Level 1 cutaway opens in 3D. Drag to orbit, switch to the 2D plan, or pick an object in the **Building tree**. Selecting the same object in either drawing opens its record in the **Graph inspector**, where you can switch between RDF and Python.
+**[Open Duplex Lab in your browser →](https://c-edu-u.github.io/SemanticWeb-LBD-Playground/)**
+
+Or download or clone the repository and open `index.html` in a browser. The Level 1 cutaway opens in 3D. Drag to orbit, switch to the 2D plan, or pick an object in the **Building tree**. Selecting the same object in either drawing opens its record in the **Graph inspector**, where you can switch between RDF and Python.
 
 For a first exercise, open **Guided steps**, choose **Move an element**, and select **Try in workspace**. Drag the sofa into the kitchen. Watch its entry move in the tree, then inspect the two containment statements. **Undo move** takes it back. All edits belong to the current session, and **Reset demo** restores the starting building.
 
