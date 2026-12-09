@@ -40,19 +40,29 @@ function otherZone(pair, key) {
 }
 const lessons = [
   {
-    floor: "level1", node: "living",
+    floor: "level1", node: "living", name: "Read the hierarchy", term: "RDF triple",
     title: "A room is a node in the graph",
     text: "Select a room and follow the highlighted relationship from the storey to the space. Switch to Python to see how RDFLib expresses the same triple.",
   },
   {
-    floor: "level1", node: "sofa",
+    floor: "level1", node: "sofa", name: "Move an element", term: "Containment",
     title: "What changes when the sofa moves?",
     text: "Drop the sofa in another room or move it with the arrow keys. Follow its new room in the building tree and compare the removed and added triples in the inspector.",
   },
   {
-    floor: "level2", node: "wall",
+    floor: "level1", node: "living", name: "Link neighboring rooms", term: "Adjacency",
+    title: "Can the kitchen be adjacent to the living room?",
+    text: "Choose bot:adjacentZone. Preview two neighboring rooms and apply the link. Select the other room to inspect the same triple. Undo removes the teaching link.",
+  },
+  {
+    floor: "level1", node: "sofa", name: "Query and validate", term: "SHACL",
+    title: "What happens if the containment triple is missing?",
+    text: "Predict how many rooms the SPARQL query will return. Compare the original plan with a copy missing the sofa’s container, then reveal the checked result for each.",
+  },
+  {
+    floor: "level2", node: "wall", name: "Trace the evidence", term: "Named graph",
     title: "Follow a wall to its evidence",
-    text: "SiteGraph links the planned wall to a simulated camera observation. Read the two named graphs and look for the shared wall identifier.",
+    text: "Find the wall in the planned graph. Follow sg:evidence to obs_076 in the derived graph. In the observed graph, find the camera and the time of its simulated result.",
   },
 ];
 
@@ -66,7 +76,8 @@ const plan = byId("floor-plan");
 const hierarchy = byId("hierarchy");
 const floorButtons = document.querySelectorAll("[data-floor]");
 const languageButtons = document.querySelectorAll("[data-language]");
-const lessonButtons = document.querySelectorAll("[data-step]");
+const lessonMenu = byId("lesson-menu");
+lessons.forEach((lesson, index) => lessonMenu.add(new Option((index + 1) + ". " + lesson.name, index)));
 
 function initialState() {
   return { floor: "level1", selected: "site", step: 0, language: "rdf", sofaRoom: entities.sofa.parent, sofaPosition: sofaPositions.living, move: null, preview: null, history: [], zoneLinks: [] };
@@ -278,15 +289,20 @@ function evidenceCode() {
   if (state.language === "rdf") {
     return [
       ["graph:planned {"], [`  ${rdfTerm("wall")} a sg:Wall .`], ["}"],
+      ["graph:derived {"], [`  ${rdfTerm("wall")} sg:evidence inst:obs_076 .`, "active"], ["}"],
       ["graph:observed {"], ["  inst:obs_076 sosa:hasFeatureOfInterest", "active"],
-      [`    ${rdfTerm("wall")} ;`, "active"], ["    sosa:madeBySensor inst:camera_2 ."], ["}"],
+      [`    ${rdfTerm("wall")} ;`, "active"], ["    sosa:madeBySensor inst:camera_2 ;"],
+      ['    sosa:resultTime "2026-11-20T13:38:00+00:00"^^xsd:dateTime .'], ["}"],
     ];
   }
   return [
     ['planned = dataset.graph(GRAPH["planned"])'], ['observed = dataset.graph(GRAPH["observed"])'],
     [`wall = ${pythonTerm("wall")}`], ['obs = INST["obs_076"]'], [""],
     ["assert (wall, RDF.type, SG.Wall) in planned"],
+    ['assert (wall, SG.evidence, obs) in dataset.graph(GRAPH["derived"])'],
     ["assert (obs, SOSA.hasFeatureOfInterest, wall) in observed", "active"],
+    ["sensor = observed.value(obs, SOSA.madeBySensor)"],
+    ["time = observed.value(obs, SOSA.resultTime)"],
   ];
 }
 
@@ -419,13 +435,12 @@ function render() {
   const lesson = lessons[state.step];
   byId("lesson-title").textContent = lesson.title;
   byId("lesson-text").textContent = lesson.text;
-  lessonButtons.forEach((button, index) => {
-    if (index === state.step) button.setAttribute("aria-current", "step");
-    else button.removeAttribute("aria-current");
-  });
+  lessonMenu.value = String(state.step);
+  byId("lesson-term").textContent = "Define " + lesson.term;
+  byId("replay").textContent = lesson.term === "SHACL" ? "Try examples" : "Try in workspace";
   const lastStep = state.step === lessons.length - 1;
-  byId("next").firstChild.textContent = lastStep ? "Start again " : "Next ";
-  byId("next").lastElementChild.textContent = lastStep ? "↺" : "→";
+  byId("next").firstChild.textContent = lastStep ? "Finish " : "Next ";
+  byId("next").lastElementChild.textContent = lastStep ? "✓" : "→";
 }
 
 function announce(text) {
@@ -561,7 +576,7 @@ languageButtons.forEach((button) => button.addEventListener("click", () => {
   state.language = button.dataset.language;
   renderCode();
 }));
-lessonButtons.forEach((button, index) => button.addEventListener("click", () => chooseStep(index)));
+lessonMenu.onchange = () => chooseStep(Number(lessonMenu.value));
 byId("move").addEventListener("click", () => {
   const to = nextSofaRoom();
   placeSofa(to, sofaPositions[to]);
@@ -738,10 +753,38 @@ byId("undo-edit").onclick = () => {
   byId(state.history.length ? "undo-edit" : "move").focus();
   announce("Move undone. The sofa is in the " + entities[previous.room].name.toLowerCase() + ".");
 };
-byId("replay").addEventListener("click", () => chooseStep(state.step));
+byId("replay").addEventListener("click", () => {
+  const lesson = lessons[state.step];
+  chooseStep(state.step);
+  if (lesson.term === "SHACL") {
+    byId("query-case").value = "planned";
+    resetQuery();
+    byId("query-lab").showModal();
+    return;
+  }
+  byId("lessons").close();
+  setView(lesson.node === "wall" ? "inspect" : "plan");
+  if (lesson.term === "Adjacency") byId("edit-relationship").click();
+});
+function resetQuery() {
+  byId("query-pattern").textContent = containmentLesson.query;
+  byId("query-result").textContent = "Preset results checked with RDFLib and pySHACL.";
+}
+byId("query-case").onchange = resetQuery;
+byId("reveal-query").onclick = () => {
+  const result = containmentLesson.cases[byId("query-case").value];
+  const rows = result.rooms.map(key => entities[key].name).join(", ") || "0 rows";
+  const message = result.conforms ? "passes for the sofa." : "fails. " + result.messages.join(" ");
+  byId("query-result").textContent = "SPARQL → " + rows + ". SHACL ElementShape → " + message;
+};
 byId("reset").addEventListener("click", resetDemo);
 byId("next").addEventListener("click", () => {
-  if (state.step === lessons.length - 1) resetDemo();
+  if (state.step === lessons.length - 1) {
+    byId("lessons").close();
+    state.step = 0;
+    render();
+    announce("Walkthrough complete.");
+  }
   else chooseStep(state.step + 1);
 });
 document.querySelectorAll("[data-dialog]").forEach((button) => button.addEventListener("click", () => byId(button.dataset.dialog).showModal()));
@@ -757,12 +800,6 @@ byId("tree-prev").onclick = () => { treePage--; renderTree(); };
 byId("tree-next").onclick = () => { treePage++; renderTree(); };
 byId("code-prev").onclick = () => { codePage--; paginateCode(); };
 byId("code-next").onclick = () => { codePage++; paginateCode(); };
-byId("lessons").addEventListener("click", event => {
-  if (event.target.closest("[data-step], #next, #replay")) {
-    byId("lessons").close();
-    setView("plan");
-  }
-});
 new ResizeObserver(() => renderTree(true)).observe(byId("tree-rows"));
 new ResizeObserver(paginateCode).observe(byId("code-block"));
 const definitions = [...byId("definitions").querySelectorAll("dt")];
@@ -775,10 +812,16 @@ function showDefinition() {
   });
 }
 termMenu.onchange = showDefinition;
+function openDefinition(term) {
+  termMenu.selectedIndex = definitions.findIndex(node => node.textContent === term);
+  showDefinition();
+  byId("glossary").showModal();
+}
+byId("lesson-term").onclick = () => openDefinition(lessons[state.step].term);
+byId("class-tag").onclick = () => openDefinition(entities[state.selected].type);
 showDefinition();
 byId("sources-section").onchange = event => {
-  byId("credits").hidden = event.target.value !== "credits";
-  byId("links").hidden = event.target.value !== "links";
+  for (const section of ["credits", "links", "standards"]) byId(section).hidden = event.target.value !== section;
 };
 setView("tree");
 render();

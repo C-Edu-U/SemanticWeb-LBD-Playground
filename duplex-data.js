@@ -99,3 +99,22 @@ const entities = {
     "parent": "level2"
   }
 };
+const containmentLesson = {
+  "query": "SELECT ?room WHERE {\n  ?room bot:containsElement\n    inst:2OBrcmyk58NupXoVOHUtOy .\n}",
+  "cases": {
+    "planned": {
+      "rooms": [
+        "living"
+      ],
+      "conforms": true,
+      "messages": []
+    },
+    "missing": {
+      "rooms": [],
+      "conforms": false,
+      "messages": [
+        "Every element must be contained in exactly one storey or space."
+      ]
+    }
+  }
+};

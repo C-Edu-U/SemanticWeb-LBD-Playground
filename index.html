@@ -88,7 +88,7 @@
         <div class="inspector-label"><span aria-hidden="true"></span> Graph inspector</div>
         <div class="inspector-selection">
           <h2 id="inspector-title">Living room</h2>
-          <span id="class-tag" class="class-tag">bot:Space</span>
+          <button type="button" id="class-tag" class="class-tag" title="Look up this class in the glossary">bot:Space</button>
         </div>
         <p id="relationship" class="relationship"></p>
 
@@ -132,22 +132,27 @@
   </dialog>
     <dialog id="lessons" aria-labelledby="lesson-title">
       <div class="dialog-header"><strong>Guided steps</strong><form method="dialog"><button class="reset">Close</button></form></div>
-      <div class="lesson-steps" id="lesson-steps" role="group" aria-label="Guided steps">
-        <button type="button" data-step="0" aria-current="step"><span>1</span> Read the plan</button>
-        <button type="button" data-step="1"><span>2</span> Move the sofa</button>
-        <button type="button" data-step="2"><span>3</span> Follow the evidence</button>
-      </div>
+      <label for="lesson-menu">Lesson</label><select id="lesson-menu"></select>
       <div class="lesson-body">
         <div>
           <h2 id="lesson-title">A room is a node in the graph</h2>
           <p id="lesson-text">Select a room and follow the highlighted relationship from the storey to the space. Switch to Python to see how RDFLib expresses the same triple.</p>
         </div>
         <div class="lesson-controls">
-          <button type="button" class="replay" id="replay"><span aria-hidden="true">↺</span> Replay</button>
+          <button type="button" class="replay" id="lesson-term"></button>
+          <button type="button" class="replay" id="replay">Try in workspace</button>
           <button type="button" class="next" id="next">Next <span aria-hidden="true">→</span></button>
         </div>
       </div>
     </dialog>
+
+  <dialog id="query-lab" aria-labelledby="query-title">
+    <div class="dialog-header"><h2 id="query-title">Query and validate</h2><form method="dialog"><button class="reset">Close</button></form></div>
+    <label for="query-case">Example</label><select id="query-case"><option value="planned">Original plan</option><option value="missing">Missing container</option></select>
+    <pre id="query-pattern"></pre>
+    <button class="next" id="reveal-query">Reveal checked result</button>
+    <p id="query-result" role="status"></p>
+  </dialog>
 
   <dialog id="glossary" aria-labelledby="glossary-title">
     <div class="dialog-header">
@@ -161,8 +166,20 @@
       <dt>Ontology</dt><dd>A vocabulary that defines classes and relationships. BOT defines terms such as <code>bot:Space</code> and <code>bot:hasSpace</code>.</dd>
       <dt>IFC GlobalId</dt><dd>An identifier carried by an IFC object. SiteGraph uses it to build that object's RDF identifier.</dd>
       <dt>Named graph</dt><dd>An identified group of triples within an RDF dataset. SiteGraph uses separate named graphs for planned objects and observations.</dd>
+      <dt>Containment</dt><dd>A zone can contain an element. In the original Duplex graph the living room points to the sofa through <code>bot:containsElement</code>.</dd>
+      <dt>Adjacency</dt><dd>Two zones sharing a boundary can be linked with <code>bot:adjacentZone</code>. The relationship is symmetric. A room can also point to a boundary wall with <code>bot:adjacentElement</code>.</dd>
+      <dt>SPARQL</dt><dd>A query language for RDF. In the sofa lesson, the variable <code>?room</code> matches the subject of a containment triple whose object is the sofa.</dd>
+      <dt>SHACL</dt><dd>A language for expressing constraints on RDF graphs. SiteGraph’s element shape requires each element to have exactly one container of an allowed class and one IFC GlobalId.</dd>
+      <dt>BOT</dt><dd>The Building Topology Ontology supplies classes for sites, buildings, storeys, spaces, and elements, and predicates for the relationships between them.</dd>
+      <dt>bot:Site</dt><dd>A zone containing buildings. In this example the site links to the Duplex through <code>bot:hasBuilding</code>.</dd>
+      <dt>bot:Building</dt><dd>A building with its own spatial structure. The Duplex links to Level 1 and Level 2 through <code>bot:hasStorey</code>.</dd>
+      <dt>bot:Storey</dt><dd>A level of a building. Level 1 links to the living room through <code>bot:hasSpace</code>.</dd>
+      <dt>bot:Space</dt><dd>A three-dimensional extent within the building. The living room is a space that contains the sofa in the original plan.</dd>
+      <dt>sg:Furniture</dt><dd>A SiteGraph subclass of <code>bot:Element</code> for furnishing elements. The sofa keeps its furniture class and GlobalId when you change its container.</dd>
+      <dt>sg:Wall</dt><dd>A SiteGraph subclass of <code>bot:Element</code> for walls. The Level 2 interior wall is an instance linked to simulated camera evidence.</dd>
+      <dt>Observation</dt><dd>A SOSA observation identifies the feature being observed, the sensor, and its result. In the simulated example, camera 2 records a wall and the observation links back to the wall’s identifier.</dd>
     </dl>
-    <p><a href="../SemanticWeb-LBD-Guided-Project/SemanticWeb_LBD_Glossary.pdf">Full Semantic Web and LBD glossary</a></p>
+    <p><a href="https://github.com/C-Edu-U/Semantic-Web-for-LBD-A-Hands-On-Guided-Project/blob/main/SemanticWeb_LBD_Glossary.pdf">Full Semantic Web and LBD glossary</a> by Carlos Eduardo Ugarteche Virhuez · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
   </dialog>
 
   <dialog id="sources" aria-labelledby="sources-title">
@@ -171,13 +188,19 @@
       <form method="dialog"><button type="submit" class="reset">Close</button></form>
     </div>
     <label for="sources-section">Section</label>
-    <select id="sources-section"><option value="credits">Credits</option><option value="links">Source files and references</option></select>
+    <select id="sources-section"><option value="credits">Credits</option><option value="links">Companion projects and model</option><option value="standards">Vocabulary and standards</option></select>
     <p id="credits">The schematic adapts a subset of <em>Duplex Apartment Test Files</em>, BSI (2020), buildingSMART International, under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The sofa move is an authored teaching scenario. The camera observation is simulated.</p>
     <ul id="links" hidden>
-      <li><a href="../SiteGraphProject/build/sitegraph.trig">SiteGraph TriG dataset</a></li>
-      <li><a href="../SemanticWeb-LBD-Guided-Project/SemanticWeb_and_LBD_Guided_Project.ipynb">Guided notebook</a></li>
+      <li><a href="https://github.com/C-Edu-U/SiteGraph">SiteGraph dataset workflow</a></li>
+      <li><a href="https://github.com/C-Edu-U/Semantic-Web-for-LBD-A-Hands-On-Guided-Project/blob/main/SemanticWeb_and_LBD_Guided_Project.ipynb">Guided notebook</a></li>
       <li><a href="https://github.com/buildingsmart-community/Community-Sample-Test-Files/tree/main/IFC%202.3.0.1%20%28IFC%202x3%29/Duplex%20Apartment">buildingSMART sample model</a></li>
+    </ul>
+    <ul id="standards" hidden>
       <li><a href="https://w3c-lbd-cg.github.io/bot/">Building Topology Ontology</a></li>
+      <li><a href="https://www.w3.org/TR/sparql11-query/">SPARQL query language</a></li>
+      <li><a href="https://www.w3.org/TR/shacl/">SHACL validation</a></li>
+      <li><a href="https://www.w3.org/TR/vocab-ssn/">SOSA observations</a></li>
+      <li><a href="https://www.w3.org/TR/trig/">TriG named graph syntax</a></li>
     </ul>
   </dialog>
 </body>

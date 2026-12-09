@@ -430,6 +430,11 @@ main.container { width: 100%; flex: 1; min-height: 0; display: flex; flex-direct
 #code-pager { margin: 0 10px 4px; color: #d5e1d2; }
 #lessons { width: min(550px, 96vw); }
 #lessons .lesson-body { flex-direction: column; align-items: flex-start; }
+.lesson-controls { flex-wrap: wrap; }
+#class-tag { border: 0; text-decoration: underline dotted; text-underline-offset: 3px; }
+#query-lab { width: min(470px, 96vw); }
+#query-pattern { padding: 7px 10px; margin-bottom: 8px; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 5px; background: #e9eee4; font-size: .8rem; }
+#query-result { font-size: .84rem; margin-top: 6px; }
 @media (max-width: 1020px), (max-height: 560px) {
   .view-switch { display: flex; }
   .view-bar { justify-content: space-between; }
