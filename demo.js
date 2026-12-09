@@ -27,6 +27,17 @@ const floorLayouts = {
 };
 
 const sofaPositions = { living: [34, 42], kitchen: [75, 29] };
+// Authored shared boundaries in the teaching schematic. Learners assert these links in memory.
+const zonePairs = [
+  ["living", "kitchen"], ["living", "foyer"], ["living", "stairs"],
+  ["kitchen", "stairs"], ["stairs", "foyer"], ["stairs", "bath1"], ["foyer", "bath1"],
+  ["bedroom1", "bedroom2"], ["bedroom1", "hall"], ["bedroom2", "hall"],
+  ["bedroom2", "bath2"], ["hall", "bath2"],
+];
+function otherZone(pair, key) {
+  if (pair[0] === key) return pair[1];
+  if (pair[1] === key) return pair[0];
+}
 const lessons = [
   {
     floor: "level1", node: "living",
@@ -58,7 +69,7 @@ const languageButtons = document.querySelectorAll("[data-language]");
 const lessonButtons = document.querySelectorAll("[data-step]");
 
 function initialState() {
-  return { floor: "level1", selected: "site", step: 0, language: "rdf", sofaRoom: entities.sofa.parent, sofaPosition: sofaPositions.living, move: null };
+  return { floor: "level1", selected: "site", step: 0, language: "rdf", sofaRoom: entities.sofa.parent, sofaPosition: sofaPositions.living, move: null, preview: null, history: [], zoneLinks: [] };
 }
 
 let state = initialState();
@@ -107,6 +118,7 @@ function renderTree(reveal = false) {
     const row = element("div", "tree-row");
     row.style.setProperty("--depth", depth);
     row.classList.toggle("selected", key === state.selected);
+    row.classList.toggle("preview-source", linkedHighlights().includes(key));
     if (hasChildren) {
       const toggle = element("button", "tree-toggle", expanded.has(key) ? "▾" : "▸");
       toggle.dataset.branch = key;
@@ -279,9 +291,18 @@ function evidenceCode() {
 }
 
 function codeLines(key) {
-  if (key === "wall") return evidenceCode();
-  if (key === "sofa" && state.move) {
-    const { from, to } = state.move;
+  if (key === "wall" && state.wallFact) {
+    const [source, predicate, target, graph] = state.wallFact;
+    const term = id => id === "wall" || id === "level2" ? rdfTerm(id) : id;
+    const py = term => term.replace(/^(\w+):(.+)$/, (_, ns, local) => ns.toUpperCase() + '["' + local + '"]');
+    const triple = [term(source), predicate, term(target)];
+    return state.language === "rdf"
+      ? [["graph:" + graph + " {"], ["  " + triple.join(" ") + " .", "active"], ["}"]]
+      : [['graph = dataset.graph(GRAPH["' + graph + '"])'], ["assert (" + triple.map(py).join(", ") + ") in graph", "active"]];
+  }
+  const change = state.preview || state.move;
+  if (key === "sofa" && change) {
+    const { from, to } = change;
     return [
       [`# Removed from ${entities[from].name}`], [relationCode(from, "containsElement", key, "remove"), "removed"],
       [""], [`# Added to ${entities[to].name}`], [relationCode(to, "containsElement", key), "added"],
@@ -293,7 +314,18 @@ function codeLines(key) {
     ? `${rdfTerm(key)} a ${type} .`
     : `graph.add((\n    ${pythonTerm(key)},\n    RDF.type, ${namespace.toUpperCase()}.${className},\n))`;
   const parent = parentOf(key);
-  return parent ? [[declaration], [""], [relationCode(parent, predicates[type], key), "active"]] : [[declaration]];
+  const lines = key === "wall" ? evidenceCode() : [[declaration]];
+  if (state.preview?.zone) lines.push(["# Proposed schematic adjacency"], [relationCode(state.preview.from, adjacencyPredicate(state.preview.to), state.preview.to), "added"]);
+  for (const pair of state.zoneLinks.filter(pair => otherZone(pair, key))) {
+    lines.push(["# Applied schematic adjacency"], [relationCode(pair[0], adjacencyPredicate(pair[1]), pair[1]), "active"]);
+  }
+  if (parent) lines.push([""], [relationCode(parent, predicates[type], key), "active"]);
+  return lines;
+}
+
+function linkedHighlights() {
+  if (state.preview) return [state.preview.to];
+  return state.zoneLinks.map(pair => otherZone(pair, state.selected)).filter(Boolean);
 }
 
 function renderCode() {
@@ -334,7 +366,7 @@ function render() {
   byId("camera-tools").hidden = !is3D;
   document.querySelector(".diagram-legend").hidden = is3D;
   byId("drawing-caption").textContent = is3D ? "Drag to orbit · Click to inspect" : "Schematic plan";
-  if (is3D) cutaway.update(state);
+  if (is3D) cutaway.update(state, linkedHighlights());
   byId("scene-title").textContent = is3D ? "3D cutaway" : "Floor plan";
   const { selected, sofaRoom } = state;
   const entity = entities[selected];
@@ -343,6 +375,7 @@ function render() {
     const key = button.dataset.node;
     button.setAttribute("aria-pressed", String(key === selected));
     button.classList.toggle("is-container", selected === "sofa" && key === sofaRoom);
+    button.classList.toggle("preview-source", linkedHighlights().includes(key));
   });
   const sofa = plan.querySelector(".sofa");
   if (sofa) setPosition(sofa, state.sofaPosition);
@@ -358,10 +391,29 @@ function render() {
   const parent = parentOf(selected);
   if (parent) relationship.replaceChildren(`${entities[parent].name} → `, element("code", "", `bot:${predicates[entity.type]}`), ` → ${entity.name}`);
   else relationship.textContent = "The site is the top-level spatial zone in this example.";
-  byId("inspector-action").hidden = selected !== "sofa";
+  if (selected === "wall" && state.wallFact) {
+    const [from, predicate, to] = state.wallFact;
+    relationship.replaceChildren(wallLabel(from) + " → ", element("code", "", predicate), " → " + wallLabel(to));
+  }
+  byId("inspector-action").hidden = selected !== "sofa" && !state.preview && !state.history.length;
+  byId("move").hidden = selected !== "sofa" || Boolean(state.preview);
+  byId("apply-edit").hidden = !state.preview;
+  byId("cancel-edit").hidden = !state.preview;
+  byId("undo-edit").hidden = Boolean(state.preview) || !state.history.length;
+  byId("undo-edit").textContent = state.history.at(-1)?.zone ? "Undo zone link" : "Undo move";
   byId("evidence-note").hidden = selected !== "wall";
   byId("move").firstChild.textContent = `Move to ${entities[nextSofaRoom()].name.toLowerCase()} `;
   byId("action-note").textContent = state.move ? `The graph now places the sofa in the ${entities[sofaRoom].name.toLowerCase()}.` : "Changes the sofa’s containment triple.";
+  byId("action-note").hidden = selected !== "sofa" && !state.preview;
+  if (state.preview) {
+    byId("action-note").textContent = "Preview: " + entities[state.preview.from].name + " → " + entities[state.preview.to].name;
+    relationship.replaceChildren("Proposed: " + entities[state.preview.to].name + " → ", element("code", "", "bot:containsElement"), " → Sofa");
+    if (state.preview.zone) {
+      const arrow = state.preview.to === "wall" ? " → " : " ↔ ";
+      relationship.replaceChildren(entities[state.preview.from].name + arrow, element("code", "", "bot:" + adjacencyPredicate(state.preview.to)), arrow + entities[state.preview.to].name);
+      byId("action-note").textContent = "Proposed link in this teaching scenario.";
+    }
+  }
   renderCode();
 
   const lesson = lessons[state.step];
@@ -392,6 +444,8 @@ function highlight(key) {
 }
 
 function select(key) {
+  state.wallFact = null;
+  state.preview = null;
   const floor = ancestry(key).find((node) => Object.hasOwn(floorLayouts, node));
   if (floor) state.floor = floor;
   state.selected = key;
@@ -409,8 +463,12 @@ function chooseStep(step) {
   announce(`Step ${step + 1}. ${lesson.title}`);
 }
 
-function placeSofa(to, position) {
-  if (to !== state.sofaRoom) state.move = { from: state.sofaRoom, to };
+function placeSofa(to, position, previousPosition = state.sofaPosition) {
+  state.preview = null;
+  if (to !== state.sofaRoom) {
+    state.history.push({room: state.sofaRoom, position: previousPosition, move: state.move});
+    state.move = { from: state.sofaRoom, to };
+  }
   state.sofaRoom = to;
   ancestry("sofa").slice(0, -1).forEach(key => expanded.add(key));
   state.sofaPosition = position;
@@ -426,11 +484,11 @@ function keepInPlan(marker, x, y) {
   setPosition(marker, state.sofaPosition);
 }
 
-function commitSofaPosition() {
+function commitSofaPosition(previousPosition) {
   const [x, y] = state.sofaPosition;
   const room = floorLayouts.level1.rooms.find(([, [left, top, width, height]]) =>
     x >= left && x < left + width && y >= top && y < top + height);
-  if (room) placeSofa(room[0], state.sofaPosition);
+  if (room) placeSofa(room[0], state.sofaPosition, previousPosition);
 }
 
 function enableSofaDrag(marker) {
@@ -463,7 +521,7 @@ function enableSofaDrag(marker) {
     drag = null;
     marker.classList.remove("dragging");
     if (!wasDragged) return;
-    if (event.type === "pointerup") commitSofaPosition();
+    if (event.type === "pointerup") commitSofaPosition(start);
     else {
       state.sofaPosition = start;
       setPosition(marker, start);
@@ -481,8 +539,9 @@ function enableSofaDrag(marker) {
     event.preventDefault();
     if (state.selected !== "sofa") select("sofa");
     const [dx, dy] = directions[event.key];
+    const previousPosition = state.sofaPosition;
     keepInPlan(marker, state.sofaPosition[0] + dx, state.sofaPosition[1] + dy);
-    commitSofaPosition();
+    commitSofaPosition(previousPosition);
   });
 }
 
@@ -507,6 +566,178 @@ byId("move").addEventListener("click", () => {
   const to = nextSofaRoom();
   placeSofa(to, sofaPositions[to]);
 });
+
+const editor = byId("relationship-editor");
+const sourceMenu = byId("edit-source");
+const targetMenu = byId("edit-target");
+const predicateMenu = byId("edit-predicate");
+function editingZones() { return predicateMenu.value === "bot:adjacentZone"; }
+function editingBoundary() { return predicateMenu.value === "bot:adjacentElement"; }
+function adjacencyPredicate(target) { return target === "wall" ? "adjacentElement" : "adjacentZone"; }
+
+// Recorded triples for the wall in the planned, observed and derived named graphs.
+const wallFacts = [
+  ["level2", "bot:containsElement", "wall", "planned"],
+  ["wall", "sg:evidence", "inst:obs_076", "derived"],
+  ["wall", "sg:status", "sg:Confirmed", "derived"],
+  ["inst:obs_075", "sosa:hasFeatureOfInterest", "wall", "observed"],
+  ["inst:obs_076", "sosa:hasFeatureOfInterest", "wall", "observed"],
+];
+function wallLabel(key) { return entities[key]?.name || key; }
+function selectedWallFact() {
+  return wallFacts.find(([from, predicate, to]) => from === sourceMenu.value && predicate === predicateMenu.value && to === targetMenu.value);
+}
+function hierarchyTargets() {
+  return Object.keys(entities).filter(key => "bot:" + predicates[entities[key].type] === predicateMenu.value && entities[key].type.startsWith("bot:"));
+}
+
+function eligiblePairs(predicate) {
+  if (predicate === "bot:adjacentZone" || predicate === "bot:adjacentElement") {
+    const pairs = predicate === "bot:adjacentZone"
+      ? zonePairs.flatMap(([a, b]) => [[a, b], [b, a]])
+      : [["bedroom1", "wall"], ["bedroom2", "wall"]];
+    return pairs.filter(([from, to]) => !state.zoneLinks.some(pair => otherZone(pair, from) === to));
+  }
+
+  const pairs = wallFacts.filter(fact => fact[1] === predicate).map(([from,,to]) => [from, to]);
+  if (predicate === "bot:containsElement") {
+    for (const [room] of floorLayouts.level1.rooms) {
+      if (room !== state.sofaRoom) pairs.push([room, "sofa"]);
+    }
+  } else {
+    for (const [key, entity] of Object.entries(entities)) {
+      if (entity.type.startsWith("bot:") && "bot:" + predicates[entity.type] === predicate)
+        pairs.push([parentOf(key), key]);
+    }
+  }
+  return pairs;
+}
+
+function fillOptions(menu, keys, preferred) {
+  menu.replaceChildren();
+  for (const key of new Set(keys)) {
+    const label = [wallLabel(key), entities[key]?.number].filter(Boolean).join(" ? ");
+    menu.add(new Option(label, key));
+  }
+  if (keys.includes(preferred)) menu.value = preferred;
+}
+
+function populateTargets(pairs, preferred) {
+  const targets = pairs.filter(([source]) => source === sourceMenu.value).map(([,target]) => target);
+  fillOptions(targetMenu, targets, preferred);
+}
+
+function populateEditor() {
+  const pairs = eligiblePairs(predicateMenu.value);
+  const preferred = pairs.find(([from]) => from === state.selected)
+    || pairs.find(([,to]) => to === state.selected)
+    || pairs.find(([from]) => entities[from]?.parent === state.floor)
+    || pairs[0];
+  fillOptions(sourceMenu, pairs.map(([from]) => from), preferred?.[0]);
+  populateTargets(pairs, preferred?.[1]);
+}
+
+function validateEdit() {
+  const valid = eligiblePairs(predicateMenu.value).some(([from, to]) =>
+    from === sourceMenu.value && to === targetMenu.value);
+  const recorded = Boolean(hierarchyTargets().length || selectedWallFact());
+  byId("preview-edit").disabled = !valid;
+  byId("preview-edit").textContent = recorded ? "Inspect source link" : "Preview change";
+  let feedback = "Preview the containment change before applying it.";
+  if (!valid) feedback = "Choose an available relationship.";
+  else if (recorded) feedback = "This relationship is recorded in the Duplex dataset.";
+  else if (editingBoundary()) feedback = "Preview a teaching link from the room to its boundary wall in the schematic.";
+  else if (editingZones()) feedback = "These rooms share a boundary in the schematic. Preview a two-way adjacency link for this session.";
+  byId("edit-feedback").textContent = feedback;
+  return valid;
+}
+
+byId("edit-relationship").onclick = () => {
+  const preferred = state.selected === "wall" ? "bot:adjacentElement" : "bot:adjacentZone";
+  const options = [...predicateMenu.options];
+  for (const option of options) option.disabled = !eligiblePairs(option.value).length;
+  const available = options.filter(option => !option.disabled);
+  predicateMenu.value = available.find(option => option.value === preferred)?.value || available[0].value;
+  populateEditor();
+  validateEdit();
+  editor.showModal();
+};
+editor.addEventListener("change", event => {
+  if (event.target === predicateMenu) populateEditor();
+  if (event.target === sourceMenu) populateTargets(eligiblePairs(predicateMenu.value), targetMenu.value);
+  validateEdit();
+});
+byId("preview-edit").onclick = () => {
+  if (!validateEdit()) return;
+  editor.close();
+  const fact = selectedWallFact();
+  if (fact) {
+    select("wall");
+    state.wallFact = fact;
+    setView("inspect");
+    render();
+    byId("code-block").focus();
+    return;
+  }
+  if (hierarchyTargets().length) {
+    select(targetMenu.value);
+    setView("inspect");
+    byId("code-block").focus();
+    return;
+  }
+  if (editingZones() || editingBoundary()) {
+    select(sourceMenu.value);
+    state.preview = {zone: true, from: sourceMenu.value, to: targetMenu.value};
+  } else {
+    select("sofa");
+    state.preview = {from: state.sofaRoom, to: sourceMenu.value};
+  }
+  setView("inspect");
+  render();
+  byId("apply-edit").focus();
+  announce("Preview ready. Apply or cancel the proposed relationship.");
+};
+byId("cancel-edit").onclick = () => {
+  state.preview = null;
+  render();
+  byId("code-block").focus();
+  announce("Preview canceled.");
+};
+byId("apply-edit").onclick = () => {
+  if (!state.preview) return;
+  if (state.preview.zone) {
+    const pair = [state.preview.from, state.preview.to];
+    state.zoneLinks.push(pair);
+    state.history.push({zone: pair});
+    state.preview = null;
+    render();
+    byId("undo-edit").focus();
+    announce(entities[pair[0]].name + " is now linked to " + entities[pair[1]].name + ".");
+    return;
+  }
+  const to = state.preview.to;
+  const [, [x, y, width, height]] = floorLayouts.level1.rooms.find(([key]) => key === to);
+  placeSofa(to, sofaPositions[to] || [x + width / 2, y + height / 2]);
+  byId("undo-edit").focus();
+};
+byId("undo-edit").onclick = () => {
+  const previous = state.history.pop();
+  if (!previous) return;
+  if (previous.zone) {
+    state.zoneLinks = state.zoneLinks.filter(pair => pair !== previous.zone);
+    select(previous.zone[0]);
+    byId("code-block").focus();
+    announce("Adjacency link removed.");
+    return;
+  }
+  state.move = previous.move;
+  state.sofaRoom = previous.room;
+  state.sofaPosition = previous.position;
+  select("sofa");
+  highlight(previous.room);
+  byId(state.history.length ? "undo-edit" : "move").focus();
+  announce("Move undone. The sofa is in the " + entities[previous.room].name.toLowerCase() + ".");
+};
 byId("replay").addEventListener("click", () => chooseStep(state.step));
 byId("reset").addEventListener("click", resetDemo);
 byId("next").addEventListener("click", () => {

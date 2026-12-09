@@ -41,7 +41,9 @@
     </div>
     <div class="workspace" data-view="tree">
       <aside class="tree-panel" aria-labelledby="tree-title">
-        <h2 id="tree-title">Building tree</h2>
+        <div class="tree-heading"><h2 id="tree-title">Building tree</h2>
+          <button type="button" class="reset" id="edit-relationship">Edit relationship</button>
+        </div>
         <div id="tree-rows" role="group" aria-label="Building hierarchy"></div>
         <div class="pager" id="tree-pager">
           <button id="tree-prev" aria-label="Previous objects">‹</button><span id="tree-page"></span><button id="tree-next" aria-label="Next objects">›</button>
@@ -104,6 +106,9 @@
         <p class="identifier"><span>IFC GlobalId</span> <code id="global-id"></code></p>
         <div class="inspector-action" id="inspector-action" hidden>
           <button type="button" class="move-button" id="move">Move to kitchen <span aria-hidden="true">↗</span></button>
+          <button type="button" class="move-button" id="apply-edit" hidden>Apply preview</button>
+          <button type="button" class="move-button" id="cancel-edit" hidden>Cancel</button>
+          <button type="button" class="move-button" id="undo-edit" hidden>Undo move</button>
           <p id="action-note">Changes the sofa’s containment triple.</p>
         </div>
         <p class="evidence-note" id="evidence-note" hidden><span aria-hidden="true"></span> Simulated evidence · Camera 2</p>
@@ -112,6 +117,19 @@
 
     <p class="sr-only" id="status" role="status"></p>
   </main>
+  <dialog id="relationship-editor" aria-labelledby="editor-title">
+    <div class="dialog-header">
+      <h2 id="editor-title">Building relationships</h2>
+      <form method="dialog"><button class="reset">Close</button></form>
+    </div>
+    <div class="relationship-fields">
+      <label>Relationship<select id="edit-predicate"><option>bot:adjacentZone</option><option>bot:adjacentElement</option><option>bot:hasBuilding</option><option>bot:hasStorey</option><option>bot:hasSpace</option><option>bot:containsElement</option><option>sg:evidence</option><option>sg:status</option><option>sosa:hasFeatureOfInterest</option></select></label>
+      <label>Source<select id="edit-source"></select></label>
+      <label>Target<select id="edit-target"></select></label>
+    </div>
+    <p id="edit-feedback" role="status"></p>
+    <button type="button" class="next" id="preview-edit">Preview change</button>
+  </dialog>
     <dialog id="lessons" aria-labelledby="lesson-title">
       <div class="dialog-header"><strong>Guided steps</strong><form method="dialog"><button class="reset">Close</button></form></div>
       <div class="lesson-steps" id="lesson-steps" role="group" aria-label="Guided steps">

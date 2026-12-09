@@ -5,6 +5,7 @@ function createCutaway(canvas, layouts, onSelect) {
   const ctx = canvas.getContext("2d");
   let yaw, pitch, zoom, drag, frame;
   let selection = "site";
+  let highlightedRooms = [];
   let floor = "level1";
   let sofa = [34, 42];
   let painted = [];
@@ -61,14 +62,15 @@ function createCutaway(canvas, layouts, onSelect) {
     const layout = layouts[floor];
     for (const [key,[x,z,w,d],fixtures] of layout.rooms) {
       const selected = key === selection || selection === floor;
-      box(key,x,z,w,d,0,.25,[selected?"#b2d39d":"#f2efe2","#829482"],2);
+      const floorColor = highlightedRooms.includes(key) ? "#ebc49d" : selected ? "#b2d39d" : "#f2efe2";
+      box(key,x,z,w,d,0,.25,[floorColor,"#829482"],2);
       // Low perimeter walls leave furniture visible from either side.
       const wall = ["#a5b39e","#7b907d"];
       box(key,x,z,w,1,.25,3,wall,3);
       const segment = layout.wallSegment;
       if (segment?.room === key) {
         box(key,x,z,1,segment.from-z,.25,3,wall,3);
-        const colors = selection === "wall" ? ["#b2d39d","#68875a"] : ["#d3daca","#91a18a"];
+        const colors = highlightedRooms.includes("wall") ? ["#ebc49d","#a47b57"] : selection === "wall" ? ["#b2d39d","#68875a"] : ["#d3daca","#91a18a"];
         box("wall",x,segment.from,1.8,segment.to-segment.from,.25,5,colors,3);
         if (segment.to < z+d) box(key,x,segment.to,1,z+d-segment.to,.25,3,wall,3);
       } else box(key,x,z,1,d,.25,3,wall,3);
@@ -154,9 +156,10 @@ function createCutaway(canvas, layouts, onSelect) {
   reset();
   return {
     reset, magnify,
-    update(state) {
+    update(state, highlights) {
       floor = state.floor;
       selection = state.selected;
+      highlightedRooms = highlights;
       sofa = state.sofaPosition;
       schedule();
     }

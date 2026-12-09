@@ -464,6 +464,14 @@ main.container { width: 100%; flex: 1; min-height: 0; display: flex; flex-direct
 }
 dialog select { font: inherit; padding: 3px 6px; margin-bottom: 10px; max-width: 100%; }
 dialog label { margin-right: 6px; }
+.relationship-fields { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.relationship-fields label { display: grid; gap: 2px; margin: 0; font-size: .84rem; }
+.relationship-fields select { width: 100%; margin: 0; }
+#edit-feedback { margin: 10px 0; font-size: .86rem; }
+#preview-edit:disabled { opacity: .55; cursor: default; }
+.tree-row.preview-source, .room.preview-source, .object-marker.preview-source { box-shadow: inset 0 0 0 2px #ac7547; }
+.tree-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap; }
+#edit-relationship { min-height: 26px; padding: 3px 6px; font-size: .75rem; }
 @media (max-height: 450px) and (min-width: 520px) {
   .inspector { display: grid; grid-template-columns: 38% minmax(0,1fr); grid-template-rows: auto auto auto auto 1fr; gap: 3px 12px; align-content: start; }
   .inspector > * { grid-column: 1; }
