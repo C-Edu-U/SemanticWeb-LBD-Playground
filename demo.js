@@ -65,6 +65,13 @@ let drawnFloor;
 let expanded = new Set(["site", "building"]);
 let treePage = 0;
 let codePage = 0;
+const canvas = byId("cutaway");
+const mode = byId("scene-mode");
+const cutaway = createCutaway(canvas, floorLayouts.level1, select);
+mode.addEventListener("change", render);
+byId("zoom-in").onclick = () => cutaway.magnify(1.15);
+byId("zoom-out").onclick = () => cutaway.magnify(1/1.15);
+byId("reset-camera").onclick = cutaway.reset;
 
 function setView(view) {
   document.querySelector(".workspace").dataset.view = view;
@@ -315,6 +322,17 @@ function nextSofaRoom() {
 
 function render() {
   if (drawnFloor !== state.floor) drawFloor();
+  const upstairs = state.floor !== "level1";
+  if (upstairs) mode.value = "plan";
+  mode.options[1].disabled = upstairs;
+  mode.options[1].textContent = upstairs ? "3D on Level 1" : "3D cutaway";
+  const is3D = mode.value === "cutaway";
+  canvas.hidden = !is3D;
+  plan.hidden = is3D;
+  byId("camera-tools").hidden = !is3D;
+  document.querySelector(".diagram-legend").hidden = is3D;
+  byId("drawing-caption").textContent = is3D ? "Drag to orbit · Click to inspect" : "Schematic plan";
+  if (is3D) cutaway.update(state.selected, state.sofaPosition);
   const { selected, sofaRoom } = state;
   const entity = entities[selected];
   floorButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.floor === state.floor)));
@@ -467,6 +485,8 @@ function enableSofaDrag(marker) {
 
 function resetDemo() {
   state = initialState();
+  mode.value = "plan";
+  cutaway.reset();
   expanded = new Set(["site", "building"]);
   setView("tree");
   render();
