@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore a Duplex floor plan and see its linked building data change as you interact.">
+  <title>Duplex Lab · Linked Building Data</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="duplex-data.js" defer></script>
+  <script src="demo.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        Duplex Lab
+      </a>
+      <nav aria-label="Site navigation">
+        <span class="nav-current" aria-current="page">Playground</span>
+        <button type="button" class="nav-button" data-dialog="glossary">Glossary</button>
+        <button type="button" class="nav-button" data-dialog="sources">Sources</button>
+      </nav>
+      <button type="button" class="reset" id="reset"><span aria-hidden="true">↺</span> Reset demo</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="view-bar">
+      <div class="workspace-heading">
+        <h1 id="page-title">Explore the Duplex</h1>
+        <p>Pick a room, move a sofa, and see the building as a graph.</p>
+      </div>
+      <div class="view-switch segmented" role="group" aria-label="Workspace view">
+        <button type="button" data-view="tree">Tree</button>
+        <button type="button" data-view="plan">Plan</button>
+        <button type="button" data-view="inspect">Inspector</button>
+      </div>
+      <button type="button" class="reset" data-dialog="lessons">Guided steps</button>
+    </div>
+    <div class="workspace" data-view="tree">
+      <aside class="tree-panel" aria-labelledby="tree-title">
+        <h2 id="tree-title">Building tree</h2>
+        <div id="tree-rows" role="group" aria-label="Building hierarchy"></div>
+        <div class="pager" id="tree-pager">
+          <button id="tree-prev" aria-label="Previous objects">‹</button><span id="tree-page"></span><button id="tree-next" aria-label="Next objects">›</button>
+        </div>
+      </aside>
+      <section class="scene" aria-labelledby="scene-title">
+        <div class="scene-header">
+          <div>
+            <h2 id="scene-title">Floor plan</h2>
+            <p>Duplex Apartment · Unit A</p>
+          </div>
+          <div class="segmented floor-switch" role="group" aria-label="Storey">
+            <button type="button" data-floor="level1" aria-pressed="true">Level 1</button>
+            <button type="button" data-floor="level2" aria-pressed="false">Level 2</button>
+          </div>
+        </div>
+
+        <div class="blueprint">
+          <div class="blueprint-top" aria-hidden="true">
+            <span>Schematic plan</span><span id="floor-caption">Ground floor</span>
+          </div>
+          <div class="floor-plan" id="floor-plan" role="group" aria-label="Level 1 floor plan"></div>
+          <div class="diagram-legend"><span class="legend-square" aria-hidden="true"></span> Selected <span class="legend-drag" aria-hidden="true"></span> Draggable</div>
+        </div>
+
+        <div class="scene-footer" id="hierarchy" role="group" aria-label="Selected item's hierarchy"></div>
+      </section>
+
+      <section class="inspector" aria-labelledby="inspector-title">
+        <div class="inspector-label"><span aria-hidden="true"></span> Graph inspector</div>
+        <div class="inspector-selection">
+          <h2 id="inspector-title">Living room</h2>
+          <span id="class-tag" class="class-tag">bot:Space</span>
+        </div>
+        <p id="relationship" class="relationship"></p>
+
+        <div class="code-card">
+          <div class="code-header">
+            <div class="code-switch" role="group" aria-label="Code representation">
+              <button type="button" data-language="rdf" aria-pressed="true">RDF</button>
+              <button type="button" data-language="python" aria-pressed="false">Python</button>
+            </div>
+            <span id="code-format" class="code-format">Turtle</span>
+          </div>
+          <pre tabindex="0" id="code-block" aria-label="RDF example"><code id="code"></code></pre>
+          <div class="pager" id="code-pager"><button id="code-prev" aria-label="Previous code lines">‹</button><span id="code-page"></span><button id="code-next" aria-label="Next code lines">›</button></div>
+        </div>
+        <p class="identifier"><span>IFC GlobalId</span> <code id="global-id"></code></p>
+        <div class="inspector-action" id="inspector-action" hidden>
+          <button type="button" class="move-button" id="move">Move to kitchen <span aria-hidden="true">↗</span></button>
+          <p id="action-note">Changes the sofa’s containment triple.</p>
+        </div>
+        <p class="evidence-note" id="evidence-note" hidden><span aria-hidden="true"></span> Simulated evidence · Camera 2</p>
+      </section>
+    </div>
+
+    <p class="sr-only" id="status" role="status"></p>
+  </main>
+    <dialog id="lessons" aria-labelledby="lesson-title">
+      <div class="dialog-header"><strong>Guided steps</strong><form method="dialog"><button class="reset">Close</button></form></div>
+      <div class="lesson-steps" id="lesson-steps" role="group" aria-label="Guided steps">
+        <button type="button" data-step="0" aria-current="step"><span>1</span> Read the plan</button>
+        <button type="button" data-step="1"><span>2</span> Move the sofa</button>
+        <button type="button" data-step="2"><span>3</span> Follow the evidence</button>
+      </div>
+      <div class="lesson-body">
+        <div>
+          <h2 id="lesson-title">A room is a node in the graph</h2>
+          <p id="lesson-text">Select a room and follow the highlighted relationship from the storey to the space. Switch to Python to see how RDFLib expresses the same triple.</p>
+        </div>
+        <div class="lesson-controls">
+          <button type="button" class="replay" id="replay"><span aria-hidden="true">↺</span> Replay</button>
+          <button type="button" class="next" id="next">Next <span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+    </dialog>
+
+  <dialog id="glossary" aria-labelledby="glossary-title">
+    <div class="dialog-header">
+      <h2 id="glossary-title">Glossary</h2>
+      <form method="dialog"><button type="submit" class="reset">Close</button></form>
+    </div>
+    <label for="glossary-term">Choose a term</label>
+    <select id="glossary-term"></select>
+    <dl id="definitions">
+      <dt>RDF triple</dt><dd>A statement with a subject, predicate, and object. A storey <em>has space</em> living room is one example.</dd>
+      <dt>Ontology</dt><dd>A vocabulary that defines classes and relationships. BOT defines terms such as <code>bot:Space</code> and <code>bot:hasSpace</code>.</dd>
+      <dt>IFC GlobalId</dt><dd>An identifier carried by an IFC object. SiteGraph uses it to build that object's RDF identifier.</dd>
+      <dt>Named graph</dt><dd>An identified group of triples within an RDF dataset. SiteGraph uses separate named graphs for planned objects and observations.</dd>
+    </dl>
+    <p><a href="../SemanticWeb-LBD-Guided-Project/SemanticWeb_LBD_Glossary.pdf">Full Semantic Web and LBD glossary</a></p>
+  </dialog>
+
+  <dialog id="sources" aria-labelledby="sources-title">
+    <div class="dialog-header">
+      <h2 id="sources-title">Sources and credits</h2>
+      <form method="dialog"><button type="submit" class="reset">Close</button></form>
+    </div>
+    <label for="sources-section">Section</label>
+    <select id="sources-section"><option value="credits">Credits</option><option value="links">Source files and references</option></select>
+    <p id="credits">The schematic adapts a subset of <em>Duplex Apartment Test Files</em>, BSI (2020), buildingSMART International, under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The sofa move is an authored teaching scenario. The camera observation is simulated.</p>
+    <ul id="links" hidden>
+      <li><a href="../SiteGraphProject/build/sitegraph.trig">SiteGraph TriG dataset</a></li>
+      <li><a href="../SemanticWeb-LBD-Guided-Project/SemanticWeb_and_LBD_Guided_Project.ipynb">Guided notebook</a></li>
+      <li><a href="https://github.com/buildingsmart-community/Community-Sample-Test-Files/tree/main/IFC%202.3.0.1%20%28IFC%202x3%29/Duplex%20Apartment">buildingSMART sample model</a></li>
+      <li><a href="https://w3c-lbd-cg.github.io/bot/">Building Topology Ontology</a></li>
+    </ul>
+  </dialog>
+</body>
+</html>
